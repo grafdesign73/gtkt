@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проверка по открытым реестрам</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 24px;
+    color: #1a1a1a;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+  }
+  h1 { font-size: 22px; margin-top: 0; }
+  .warning {
+    background: #fff7e6;
+    border-left: 4px solid #f5a623;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 14px 0 6px;
+    color: #444;
+  }
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ccd2dc;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    transition: border .15s;
+  }
+  input:focus { border-color: #2f6feb; }
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+  button {
+    margin-top: 22px;
+    width: 100%;
+    padding: 13px;
+    background: #2f6feb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: #1f56c7; }
+  .results { margin-top: 26px; }
+  .card {
+    border: 1px solid #e3e8ef;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .card .info h3 { margin: 0 0 4px; font-size: 15px; }
+  .card .info p { margin: 0; font-size: 13px; color: #667; }
+  .card a {
+    background: #eef3ff;
+    color: #2f6feb;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .card a:hover { background: #dbe6ff; }
+  .note { font-size: 12px; color: #888; margin-top: 18px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Проверка по открытым государственным реестрам</h1>
+
+  <div class="warning">
+    ⚠️ Эта страница <b>не собирает и не хранит</b> ваши данные и не «пробивает» людей.
+    Она формирует ссылки на официальные открытые сервисы, где проверка разрешена законом
+    (ФССП, Федресурс, ЕГРЮЛ, реестр дипломов). Для проверки физлица требуется
+    его согласие (152-ФЗ).
+  </div>
+
+  <div class="row">
+    <div>
+      <label>Фамилия</label>
+      <input id="lastname" placeholder="Иванов">
+    </div>
+    <div>
+      <label>Имя</label>
+      <input id="firstname" placeholder="Иван">
+    </div>
+    <div>
+      <label>Отчество</label>
+      <input id="patronymic" placeholder="Иванович">
+    </div>
+  </div>
+
+  <label>Дата рождения (для ФССП)</label>
+  <input id="birthdate" type="date">
+
+  <label>ИНН (для проверки юрлица / ИП)</label>
+  <input id="inn" placeholder="7701234567">
+
+  <button onclick="buildLinks()">Сформировать ссылки на реестры</button>
+
+  <div class="results" id="results"></div>
+
+  <p class="note">
+    Данные не отправляются на сервер — всё выполняется в вашем браузере.
+    Ссылки ведут на официальные ресурсы: fssp.gov.ru, bankrot.fedresurs.ru,
+    egrul.nalog.ru, fradiplom.ru.
+  </p>
+</div>
+
+<script>
+function buildLinks() {
+  const lastname = document.getElementById('lastname').value.trim();
+  const firstname = document.getElementById('firstname').value.trim();
+  const patronymic = document.getElementById('patronymic').value.trim();
+  const birthdate = document.getElementById('birthdate').value;
+  const inn = document.getElementById('inn').value.trim();
+
+  const fio = [lastname, firstname, patronymic].filter(Boolean).join(' ');
+  const results = document.getElementById('results');
+  results.innerHTML = '';
+
+  if (!fio && !inn) {
+    results.innerHTML = '<div class="card"><div class="info"><h3>Введите ФИО или ИНН</h3></div></div>';
+    return;
+  }
+
+  const links = [];
+
+  // ФССП — исполнительные производства (нужны ФИО + дата рождения)
+  if (fio && birthdate) {
+    const [y, m, d] = birthdate.split('-');
+    const bd = `${d}.${m}.${y}`;
+    links.push({
+      title: 'ФССП — исполнительные производства',
+      desc: 'Проверка долгов по ФИО и дате рождения',
+      url: 'https://fssp.gov.ru/iss/ip',
+      note: `ФИО: ${fio}, ДР: ${bd}`
+    });
+  }
+
+  // Федресурс — банкротство
+  if (fio || inn) {
+    links.push({
+      title: 'Федресурс — реестр банкротств',
+      desc: 'Сведения о банкротстве физлиц и юрлиц',
+      url: 'https://bankrot.fedresurs.ru/',
+      note: inn ? `ИНН: ${inn}` : `ФИО: ${fio}`
+    });
+  }
+
+  // ЕГРЮЛ — проверка юрлица по ИНН
+  if (inn) {
+    links.push({
+      title: 'ЕГРЮЛ — проверка организации по ИНН',
+      desc: 'Официальный сервис ФНС',
+      url: 'https://egrul.nalog.ru/',
+      note: `ИНН: ${inn}`
+    });
+  }
+
+  // Реестр дипломов
+  if (fio) {
+    links.push({
+      title: 'ФРДО — реестр документов об образовании',
+      desc: 'Проверка диплома по ФИО',
+      url: 'https://fradiplom.ru/',
+      note: `ФИО: ${fio}`
+    });
+  }
+
+  // Картотека арбитражных дел
+  if (inn) {
+    links.push({
+      title: 'Картотека арбитражных дел',
+      desc: 'Судебные дела по ИНН',
+      url: 'https://kad.arbitr.ru/',
+      note: `ИНН: ${inn}`
+    });
+  }
+
+  if (links.length === 0) {
+    results.innerHTML = '<div class="card"><div class="info"><h3>Недостаточно данных</h3><p>Для ФССП нужны ФИО и дата рождения, для ЕГРЮЛ — ИНН.</p></div></div>';
+    return;
+  }
+
+  links.forEach(l => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="info">
+        <h3>${l.title}</h3>
+        <p>${l.desc} · ${l.note}</p>
+      </div>
+      <a href="${l.url}" target="_blank" rel="noopener">Открыть →</a>
+    `;
+    results.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
